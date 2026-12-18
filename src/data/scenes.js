@@ -67,6 +67,8 @@ export const SCENES = [
     desc: 'Five ranks of firs fading into the dusk, mist lying between them, tonight\'s moon, the first stars and fireflies in the near grass. Darker as night comes.' },
   { group: 'Drawn in code', key: 'kelp', name: 'Kelp Forest', sw: '#1f6a70', sound: 'underwater', mood: 'any', tone: 'calm', art: ORIGINAL, music: 'Sable|Benthal',
     desc: 'Down among tall kelp swaying in the swell. Light comes down in shafts, marine snow drifts, and fish pass in the blue beyond.' },
+  { group: 'Drawn in code', key: 'glowingTide', name: 'Glowing Tide', sw: '#1fb8d0', sound: 'sea', mood: 'night', tone: 'calm', art: ORIGINAL, music: 'Glochids|Plummi',
+    desc: 'A beach at night where the surf glows. Waves roll in out of the dark and light up blue as they break, the wash runs up the sand and leaves it sparkling, and now and then a fish darts through the shallows trailing light. The Milky Way arches over a dark headland and tonight\'s moon; the glow is brighter on darker nights and with the bass, and rain sets off sparks on the water.' },
   { group: 'Places', key: 'koi', name: 'Koi Pond', sw: '#16342c', sound: 'pond', mood: 'any', tone: 'calm', art: ORIGINAL, music: 'Glochids|Smell',
     desc: 'Koi turn slow curves under the lily pads, their shadows sliding over the bed. Petals drift on the surface in spring and maple leaves in autumn, the light follows your clock, and rain rings open when the weather turns.' },
   { group: 'Places', key: 'zen', name: 'Zen Garden', sw: '#d8d0bd', sound: 'wind', mood: 'day', tone: 'calm', art: ORIGINAL, music: 'Zen Savauge|Quiet View',

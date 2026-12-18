@@ -289,7 +289,7 @@ function caption(text, scene = false) { toast.textContent = text; toast.classLis
    level, smoothed. The scenes that react in their own way are left alone. */
 const REACTS = new Set(['spectrumBars', 'feedback', 'superscope', 'beatstars', 'dancingscope', 'scope', 'spectrum', 'ferrofluid', 'tunnel', 'synthwave', 'neonhighway', 'vector', 'lasers', 'memphis',
   'supercell', 'storm', 'lava', 'kaleido', 'marble', 'plasma', 'nebula', 'voronoi', 'blackhole', 'deepfield', 'hearth', 'aurora', 'ink', 'inkBeat', 'reaction', 'flow', 'murmuration',
-  'canopy', 'tide', 'lighthouse', 'clouds', 'train', 'cleanPower', 'offshore', 'blueprint', 'paperValley', 'solarNoon', 'rain', 'snow', 'cafe', 'windscreen', 'greenhouse', 'library', 'lanterns', 'volcano', 'saturn', 'orrery', 'ocean', 'jellyfish', 'mandel', 'mandala', 'holmestrand', 'polarNight', 'kelp']);
+  'canopy', 'tide', 'lighthouse', 'clouds', 'train', 'cleanPower', 'offshore', 'blueprint', 'paperValley', 'solarNoon', 'rain', 'snow', 'cafe', 'windscreen', 'greenhouse', 'library', 'lanterns', 'volcano', 'saturn', 'orrery', 'ocean', 'jellyfish', 'mandel', 'mandala', 'holmestrand', 'polarNight', 'kelp', 'glowingTide']);
 let pulse = 1;
 function tickPulse(dt) {
   const want = musicPlaying && !REACTS.has(SCENES[cur].key) ? 1 + bands.bass * .05 + musicLevel * .03 : 1;

@@ -53,6 +53,7 @@ const FACTORIES = {
   clouds: L('shaded', m => m.cloudsScene()),
   pond: L('shaded2', m => m.pondScene()),
   aquarium: L('shaded3', m => m.aquariumScene()),
+  glowingTide: L('shaded3', m => m.glowingTideScene()),
   cleanPower: L('power', m => m.cleanPowerScene()),
   supercell: L('storm', m => m.supercellScene()),
   offshore: L('power2', m => m.offshoreScene()),

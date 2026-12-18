@@ -780,3 +780,102 @@ void main(){
   gl_FragColor = vec4(col + dither(t), 1.);
 }`;
 export const kelpScene = () => build(KELP, { res: .85 });
+
+/* Glowing Tide: a beach at night where the surf glows. Waves roll in out of the dark and light up blue as they break,
+   the wash runs up the sand and slides back, leaving it sparkling, and now and then a fish darts through the shallows
+   trailing light. The Milky Way arches over a dark headland and tonight's moon; the glow is brighter on darker nights
+   and lifts with the music's bass. Rain brings cloud, and sparks wherever the drops hit the water. */
+const BIOLUM = `
+const float HOR = .06;
+vec3 glowC(float k){ return mix(vec3(.04, .5, 1.), vec3(.3, 1., .85), k); }
+float shoreZ(float x){ return 1.9 + .35 * sin(x * .35 + 1.) + .25 * noise(vec2(x * .6, 3.)); }
+vec3 night(vec2 uv, float t, float cloud){
+  vec3 c = mix(vec3(.03, .045, .1), vec3(.003, .006, .02), smoothstep(HOR, .55, uv.y));
+  vec2 m = vec2(uv.x * .8 - uv.y * .6, uv.x * .6 + uv.y * .8);                 // the Milky Way, a tilted band
+  float band = exp(-pow(m.y - .2 - .05 * sin(m.x * 2.), 2.) * 28.);
+  c += vec3(.2, .19, .3) * band * fbm3o(m * vec2(2.5, 7.) + 3.) * .6 * (1. - cloud);
+  c *= 1. - .55 * band * smoothstep(.45, .7, fbm3o(m * vec2(4., 14.) + 9.));    // its dust lanes
+  float s = stars(uv * 140., t, 0.) + stars(uv * 270. + 7., t * 1.3, 0.) * (.35 + band);
+  c += vec3(.9, .92, 1.) * s * (1. - cloud) * smoothstep(HOR, HOR + .06, uv.y);
+  return mix(c, vec3(.025, .03, .045), cloud);
+}
+void main(){
+  vec2 uv = fitLow(1.2, .55); float t = uT, wet = wetness();
+  float full = 1. - abs(MOONP * 2. - 1.);
+  float gk = (1.25 - .55 * full) * (.8 + .55 * uBass + .2 * uLevel);           // darker nights and louder bass glow more
+  float cloud = wet * smoothstep(.2, .6, fbm3o(uv * vec2(1.4, 4.) + vec2(t * .008, 0.)));
+  vec3 col = night(uv, t, cloud);
+  vec2 mp = vec2(.48, .34); float md = length(uv - mp);
+  float disc = smoothstep(.034, .032, md), lit = disc * moonLit((uv - mp) / .034);
+  col = mix(col, vec3(.01, .012, .025), disc * (1. - lit));
+  col += (vec3(1., .97, .9) * lit + vec3(.5, .55, .8) * exp(-md * 9.) * .2 * full) * (1. - cloud * .8);
+  // A dark headland to the left with two windows lit, and a low point far off to the right.
+  float hl = HOR + .075 * smoothstep(-.2, -.75, uv.x) + .012 * noise(vec2(uv.x * 18., 1.)) * step(uv.x, -.2) + .012 * smoothstep(.55, .95, uv.x);
+  if (uv.y > HOR) {
+    col = mix(col, vec3(.006, .008, .015), smoothstep(hl + .002, hl - .002, uv.y));
+    col += vec3(1., .72, .4) * (exp(-length(uv - vec2(-.52, HOR + .058)) * 700.) + exp(-length(uv - vec2(-.6, HOR + .066)) * 800.)) * 1.2;
+  } else {
+    float dy = HOR - uv.y, z = .6 / dy, wx = uv.x * z;
+    float sz = shoreZ(wx), lace = fbm3o(vec2(wx * 1.8, z * 2.2 - t * .15)), fine = noise(vec2(wx * 9., z * 14. + t * .4));
+    float sea = smoothstep(sz - .03, sz + .03, z);
+    // Open water: dark, a path of moonlight broken by the swell, and the sky faintly in it.
+    vec3 water = vec3(.004, .01, .026) + vec3(.02, .03, .06) * smoothstep(.0, .15, -dy + .15);
+    float glint = pow(noise(vec2(wx * 3., z * 7. - t * .6)), 6.) * exp(-abs(uv.x - mp.x) * (6. + 30. * dy)) * full * (1. - cloud);
+    water += vec3(.8, .8, .9) * glint * 1.5;
+    // Sand: grey-blue by the moon, darker and glassy where it is wet.
+    float rip = sin(wx * 9. + z * 2. + 3. * noise(vec2(wx * 1.5, z * 3.)));                    // ripples the tide left in the sand
+    vec3 sand = vec3(.05, .047, .055) * (.55 + .7 * full) * (.8 + .25 * noise(vec2(wx * 6., z * 6.)) + .12 * rip * smoothstep(.4, 1.2, z));
+    vec3 wetSand = sand * .45 + vec3(.01, .015, .035) + vec3(.5, .5, .6) * glint * .5;
+    float glow = 0., film = 0.;
+    for (int i = 0; i < 3; i++) {
+      float fi = float(i), cyc = t * .045 + fi / 3., l = fract(cyc);
+      float wob = noise(vec2(wx * .35 + fi * 7., floor(cyc) * 3.1)) - .5;
+      if (l < .78) {                                                         // rolling in
+        float p = l / .78, zc = sz + (22. - sz) * pow(1. - p, 1.6) + wob * .8 * (1. - p);
+        float dn = (z - zc) / (zc * .07 + .08);
+        float brk = smoothstep(9., 4.2, zc) * smoothstep(0., .05, p);
+        float crest = exp(-dn * dn * 3.), trail = smoothstep(-.4, 0., dn) * exp(-max(dn, 0.) * .45);
+        glow += brk * (crest * (.6 + .6 * fine) + trail * smoothstep(.35, .75, lace) * .9) * sea;
+        water *= 1. - .35 * exp(-(dn + .8) * (dn + .8) * 2.) * (1. - brk);    // the unbroken swell's shadow
+        water += vec3(.03, .04, .07) * crest * (1. - brk);
+      } else {                                                               // the wash runs up the sand and slips back
+        float s = (l - .78) / .22, e = s < .3 ? sin(s / .3 * 1.5708) : cos((s - .3) / .7 * 1.5708);
+        float up = 1.1 * (.75 + .5 * noise(vec2(wx * .8, fi + floor(cyc) * 5.)));
+        float ze = sz - up * e;
+        float on = smoothstep(ze - .02, ze + .02, z) * (1. - sea);
+        film = max(film, on);
+        glow += exp(-pow((z - ze) / .06, 2.)) * (.5 + .5 * lace) * (1. - s * .8) * (1. - sea) * 1.2;
+        glow += on * smoothstep(.4, .8, lace) * .35 * (1. - s);
+      }
+      // Sand the last wash reached keeps sparkling a while after it has gone.
+      float a = fract(l + .22), seen = smoothstep(sz - 1.1 * 1.25, sz - .2, z) * (1. - sea);
+      vec2 g = vec2(wx * 26., z * 40.), c = floor(g); float h = h21(c + fi * 13.);
+      glow += step(.96, h) * smoothstep(.12, .0, length(fract(g) - .5)) * smoothstep(.12, .25, a) * exp(-max(a - .25, 0.) * 5.) * seen * (.6 + .4 * sin(t * 3. + h * 50.)) * 1.5;
+    }
+    // A fish now and then, darting through the shallows and trailing light.
+    float fc = floor(t / 17.), ff = fract(t / 17.);
+    if (ff < .4) {
+      float hd = h21(vec2(fc, 2.)), dir = hd < .5 ? -1. : 1.;
+      for (int j = 0; j < 10; j++) {
+        float q = ff / .4 - float(j) * .018;
+        if (q < 0.) break;
+        vec2 fp = vec2(dir * mix(-3.2, 3.2, q) + (hd - .5) * 2., sz + 1.4 + h21(vec2(fc, 5.)) * 2. + sin(q * 7. + hd * 9.) * .5);
+        vec2 dd = vec2(wx, z) - fp; dd.x *= 2.2 / (fp.y);
+        glow += exp(-dot(dd, dd) * 60.) * (1. - float(j) / 10.) * 1.4 * sea * smoothstep(1., .85, q);
+      }
+    }
+    // Plankton flickering in the open water, and sparks where raindrops land.
+    vec2 g = uv * vec2(90., 300.) + vec2(0., t * .05), c = floor(g); float h = h21(c);
+    float spk = step(.994 - .012 * wet - .004 * uTreble, h) * pow(.5 + .5 * sin(t * (1.5 + 3. * wet) + h * 60.), 8.) * smoothstep(.12, .0, length(fract(g) - .5));
+    glow += spk * sea * (.6 + wet) * smoothstep(.0, .03, dy);
+    col = mix(mix(sand, wetSand, max(film, .8 * smoothstep(sz - 1.4, sz - .6, z))), water, sea);
+    col += glowC(.5 + .5 * sin(wx * .3 + t * .05)) * glow * gk;
+    col += glowC(.3) * glow * gk * .25 * (1. - sea);                         // the glow lies on the wet sand
+    col += vec3(1., .7, .35) * exp(-abs(uv.x + .55) * 220.) * smoothstep(.05, .0, dy) * .12 * (.5 + .5 * noise(vec2(uv.x * 80., uv.y * 300. - t)));   // the windows in the water
+  }
+  if (wet > 0.) col += vec3(.45, .5, .6) * (streaks(uv, t, 60., .18) * .14 + streaks(uv + 3., t, 110., .15) * .08) * wet;
+  col *= 1. - .3 * smoothstep(.6, 1.3, length(uv));
+  col = 1. - exp(-col * 1.5);
+  gl_FragColor = vec4(col + dither(t), 1.);
+}`;
+export const glowingTideScene = () => build(withMoon(BIOLUM), byClock({ res: .8 }));
