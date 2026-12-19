@@ -7,6 +7,7 @@ import { seasonFor, snowFrom } from '../src/season.js';
 import { strengthFor } from '../src/aurora.js';
 import { trackWeight, pickWeighted, withSceneLove } from '../src/shuffle.js';
 import { shouldOffer } from '../src/update.js';
+import { nextTarget } from '../src/weather-pick.js';
 import { state } from '../src/state.js';
 import { lookback } from '../src/lookback.js';
 
@@ -87,4 +88,11 @@ test('the Android app offers only newer versions not put off', () => {
   assert.equal(shouldOffer({ code: 4 }, 3, 4), false);
   assert.equal(shouldOffer({ code: 5 }, 3, 4), true);
   assert.equal(shouldOffer(null, 3), false);
+});
+
+test('the weather cycle is fair most of the time', () => {
+  const lo = (r) => nextTarget(r, (a) => a), hi = (r) => nextTarget(r, (a, b) => b);
+  assert.ok(hi(.64) <= .4);                       // 65% of spells are dry (below the .45 where rain starts)
+  assert.ok(lo(.65) > .45 && hi(.94) <= .85);     // the rest are wet
+  assert.ok(lo(.96) >= .85 && hi(.99) <= 1);
 });
